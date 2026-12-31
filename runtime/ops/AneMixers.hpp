@@ -124,7 +124,7 @@ private:
   };
   // One of a program's, bound by weight set and chunk.
   struct Function final {
-    uint32_t program = 0, channels = 0, rows = 0, copy = 0;
+    uint32_t program = 0, channels = 0, rows = 0, copy = 0, procedure = 0;
     std::array<std::vector<ane::Program::Binding>, 2> bindings;
   };
 
@@ -161,6 +161,12 @@ private:
   // The power of two that lifts a layer's weights as far as no sum of a row's products passes fp16's range.
   [[nodiscard]] float factorOf(const Half &half, uint32_t layer, const metal::MetalBuffer &peaks) const;
   void requireJoined() const override;
+  // A side's surfaces and scales, and its functions' bindings over them: all the split holds but the status word.
+  void freeElastic() noexcept override;
+  void allocateElastic() override;
+  // Returns the bytes.
+  uint64_t allocate(Half &half);
+  void bind(Half &half);
 
   void prepare(Half &half, std::span<const Projection *const> layers, const std::function<bool()> &interrupted);
 
