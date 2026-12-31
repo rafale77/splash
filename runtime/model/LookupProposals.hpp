@@ -61,7 +61,7 @@ private:
     return child & kLeaf ? child ^ kLeaf : nodes_[child].end;
   }
   [[nodiscard]] size_t locate(uint32_t parent, std::span<const uint32_t> prefix) const noexcept;
-  void grow();
+  void grow(size_t appended);
   void extend(uint32_t pos);
 
   std::vector<uint32_t> tokens_;
