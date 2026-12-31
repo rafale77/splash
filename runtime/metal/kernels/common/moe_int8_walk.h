@@ -153,7 +153,7 @@ inline void moe_int8_walk(MoeInt8Rows x, MoeGgufSegment s, uint column0, threadg
         if constexpr (F::MetaGroups == 1) m = F::loadMeta(metas + (at + lane) * F::MetaBytes);
         if constexpr (F::ScaleInChunk)
           stage[i * kInt8FragN + lane] = F::coef(m, F::loadChunk(own0 + at * F::P0, own1 + at * F::P1, 0)).s.x;
-        else stage[i * kInt8FragN + lane] = F::coef(m, ushort(i)).s.x * (F::Kind == QuantFP4 ? (1.0f / 32768.0f) : 1.0f);
+        else stage[i * kInt8FragN + lane] = F::coef(m, ushort(i)).s.x;
       }
       simdgroup_barrier(mem_flags::mem_threadgroup);
     }
