@@ -89,5 +89,6 @@ TEST_STAGED_KV_STORE_SIMD(test_staged_kv_store_simd_q8_kv2_d128, 2, 128, int8_t,
 TEST_STAGED_KV_STORE_SIMD(test_staged_kv_store_simd_bf16_kv2_d128, 2, 128, bfloat, false)
 TEST_STAGED_KV_STORE_SIMD(test_staged_kv_store_simd_q4_kv2_d128, 2, 128, SplashKvQ4, false)
 TEST_STAGED_KV_STORE_SIMD(test_staged_kv_store_simd_q8_kv2_vt, 2, 256, int8_t, true)
+TEST_STAGED_KV_STORE_SIMD(test_staged_kv_store_simd_bf16_kv2_vt, 2, 256, bfloat, true)
 TEST_STAGED_KV_STORE_SIMD(test_staged_kv_store_simd_nvfp4_kv2_vt, 2, 256, SplashKvNvfp4, true)
 #undef TEST_STAGED_KV_STORE_SIMD

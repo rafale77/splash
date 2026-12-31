@@ -1667,6 +1667,9 @@ void checkSimdStoreParity(metal::MetalBackend &backend) {
   const std::string familySuffix = kKvHeads == 2 ? "_kv2_d128" : "_kv4_d128";
   for (const kv::Format fmt : formats) checkOne(kGeometry.layout(fmt), familySuffix);
   if (kKvHeads == 2) {
+    checkOne(kv::Layout{.attentionLayers = 1, .kvHeads = 2, .headDimension = 256, .format = kv::Format::BFloat16,
+                        .valuesTokenMajor = true},
+             "_kv2_vt");
     checkOne(kv::Layout{.attentionLayers = 1, .kvHeads = 2, .headDimension = 256, .format = kv::Format::Int8,
                         .valuesTokenMajor = true},
              "_kv2_vt");

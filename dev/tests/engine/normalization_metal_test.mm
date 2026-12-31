@@ -526,15 +526,16 @@ void checkAlignmentAndEdgeReductions(metal::MetalBackend &backend) {
                          : ops::LinearScratch{};
           };
           const ops::LinearInput layout = table ? ops::LinearInput::Table16 : ops::LinearInput::Plain;
+          const ops::LinearScratch apartScratch = makeScratch(), fusedScratch = makeScratch();
           metal::CommandGraph unfused;
           ops::Normalization::addRmsResidual(unfused, rowsView, postW, apartStream, width, rows);
           ops::Normalization::addRms(unfused, {apartStream, ops::FloatOutput::Float32}, nextW, apartOut, width, rows,
-                                     makeScratch(), layout);
+                                     apartScratch, layout);
           static_cast<void>(backend.submitCommandAsync(unfused.dispatches()).wait());
 
           metal::CommandGraph graph;
           ops::Normalization::addRmsResidualRms(graph, rowsView, postW, streamView, nextW, outView, width, rows,
-                                                makeScratch(), layout);
+                                                fusedScratch, layout);
           static_cast<void>(backend.submitCommandAsync(graph.dispatches()).wait());
 
           const auto steps = [](uint32_t a, uint32_t b) { return a > b ? a - b : b - a; };
@@ -564,6 +565,22 @@ void checkAlignmentAndEdgeReductions(metal::MetalBackend &backend) {
           }
           streamErrors.check("unaligned fused stream width " + std::to_string(width), 0.5 * (1 + 1.0 / 256));
           normErrors.check("unaligned fused norm width " + std::to_string(width));
+          if (table) {
+            const auto checkTable = [&](const ops::LinearScratch &written, const metal::MetalBuffer &output,
+                                        const char *what) {
+              const ops::LinearScratch expected = makeScratch();
+              metal::CommandGraph reference;
+              test::addReferencePreparation(reference, ops::LinearInput::Table16, output, expected.input, expected.sums,
+                                            width, tiles);
+              static_cast<void>(backend.submitCommandAsync(reference.dispatches()).wait());
+              const auto *sums = contents<float>(written.sums), *preparedSums = contents<float>(expected.sums);
+              require(!std::memcmp(written.input.contents(), expected.input.contents(), written.input.sizeBytes()) &&
+                          std::equal(sums, sums + written.sums.sizeBytes() / sizeof(float), preparedSums),
+                      what);
+            };
+            checkTable(fusedScratch, outView, "the mixed-alignment fused Table16 differs from its rows' preparation");
+            checkTable(apartScratch, apartOut, "the mixed-alignment unfused Table16 differs from its rows' preparation");
+          }
         }
     }
     static_cast<void>(bf16W);
