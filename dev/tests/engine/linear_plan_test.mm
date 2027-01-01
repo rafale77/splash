@@ -474,7 +474,7 @@ void prefillInt8Rule() {
         // Plane formats read 64-group int8 rows, the rest row tiles.
         const LinearInput expectedInt8 =
             tile != LinearTile::GgufPrefillInt8         ? LinearInput::Plain
-            : (p == &af4 || p == &af5)                  ? LinearInput::Int8
+            : (p == &af4 || p == &af5 || p == &af6)      ? LinearInput::Int8
             : (p == &q80 || p == &lookup || p == &half) ? LinearInput::Int8Tiles
                                                         : LinearInput::Plain;
         if (plan.int8Input() != expectedInt8)
