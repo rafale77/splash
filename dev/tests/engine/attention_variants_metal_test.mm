@@ -584,13 +584,19 @@ void checkPlan(const Case &data, const Staging &staging, const ops::AttentionPla
   const bool listed = step == ops::StepKind::Decode;
   const auto &dispatches = graph.dispatches();
   const size_t codes = listed ? 2 : 1, split = codes + plan.int8Queries(), reduce = split + 1;
-  require(plan.stepSplits().has_value() == listed && dispatches.size() == reduce + 1 &&
+  // A split and its reduce for each dispatch of the plan, of which a long chunk takes two.
+  const size_t runs = plan.dispatches().size();
+  require(plan.stepSplits().has_value() == listed && dispatches.size() == split + 2 * runs &&
               dispatches[0].pipelineName == "test_staged_kv_store_" + format + std::string(kFamily.stores) &&
               dispatches[0].threadsPerThreadgroup.x == kHeadDimension &&
-              // The table's input and sums and the layout lie between the rows and the sinks.
-              writes(dispatches[reduce], 2, 3) &&
-              dispatches[reduce].buffers.size() == 7U + (kFamily.sinks ? 1 : 0) + (listed ? 1 : 0),
-          "the store and reduce run a thread per dimension, the reduce with the geometry's gates or sinks");
+              (runs == 1 || (data.lanes == 1 && plan.sequences()[0].tailSplits)),
+          "the store runs a thread per dimension, and only a long chunk in two dispatches");
+  for (size_t run = 0; run < runs; ++run)
+    // The table's input and sums and the layout lie between the rows and the sinks.
+    require(dispatches[split + 2 * run].pipelineName == dispatches[split].pipelineName &&
+                writes(dispatches[reduce + 2 * run], 2, 3) &&
+                dispatches[reduce + 2 * run].buffers.size() == 7U + (kFamily.sinks ? 1 : 0) + (listed ? 1 : 0),
+            "a reduce runs a thread per dimension with the geometry's gates or sinks");
   if (plan.int8Queries())
     require(dispatches[codes].pipelineName == plan.codesPipeline() && dispatches[codes].threadgroups.z == 1,
             "INT8 queries were not quantized once before their splits");
