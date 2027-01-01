@@ -7,6 +7,7 @@
 #include <chrono>
 #include <iomanip>
 #include <stdexcept>
+#include <unordered_map>
 #include <utility>
 
 namespace splash::ops {
@@ -48,9 +49,11 @@ bool AneSplit::restart() {
 
 metal::CommandTicket AneSplit::commit(const metal::CommandGraph &graph, metal::CommandCompletion completion) {
   requireJoined();
+  std::unordered_map<const ane::Program *, uint32_t> queued;
+  for (const Job &job : jobs_) ++queued[job.program];
   for (const std::unique_ptr<ane::Program> &program : programs_)
-    if (const auto queued = std::ranges::count(jobs_, program.get(), &Job::program); queued > kMostInFlight)
-      throw std::logic_error("ANE " + work_ + " command queues " + std::to_string(queued) +
+    if (const auto count = queued[program.get()]; count > kMostInFlight)
+      throw std::logic_error("ANE " + work_ + " command queues " + std::to_string(count) +
                              " evaluations, more than the Neural Engine holds in flight");
   const std::vector<Job> jobs = std::exchange(jobs_, {});
   unfinished_ = !jobs.empty();

@@ -175,6 +175,8 @@ private:
     uint32_t copies = 1;
     Memory memory;
     std::vector<Function> functions;
+    // Indices into functions, sorted by program, channels, copy and rows for lower_bound lookups.
+    std::vector<size_t> functionOrder;
     std::array<std::optional<Pending>, kChunks> pending;
     // What this command staged last.
     std::optional<Staged> staged;

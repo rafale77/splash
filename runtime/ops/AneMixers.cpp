@@ -13,6 +13,7 @@
 #include <cstring>
 #include <random>
 #include <stdexcept>
+#include <tuple>
 #include <utility>
 
 namespace splash::ops {
@@ -286,6 +287,13 @@ void AneMixers::prepare(Side side, std::span<const Projection> projections, std:
                    std::make_move_iterator(made.end()));
   if (Half &outputs = sides_[size_t(Side::Output)]; side == Side::Input && !outputs.layers.empty())
     outputs.firstProgram = static_cast<uint32_t>(made.size());
+  half.functionOrder.clear();
+  for (size_t index = 0; index < half.functions.size(); ++index) half.functionOrder.push_back(index);
+  std::sort(half.functionOrder.begin(), half.functionOrder.end(), [&](size_t a, size_t b) {
+    const Function &left = half.functions[a], &right = half.functions[b];
+    return std::tie(left.program, left.channels, left.copy, left.rows) <
+           std::tie(right.program, right.channels, right.copy, right.rows);
+  });
   bind(half);
 }
 
@@ -312,11 +320,12 @@ void AneMixers::allocate(Side side) {
 void AneMixers::bind(Half &half) {
   for (Function &function : half.functions) {
     const ane::Program &program = *programs_[half.firstProgram + function.copy * kPrograms + function.program];
+    const auto inputs = program.inputs(function.procedure);
     for (uint32_t set = 0; set < 2; ++set) {
       function.bindings[set].clear();
       for (uint32_t chunk = 0; chunk < kChunks; ++chunk) {
         std::vector<ane::Surface> surfaces;
-        for (const std::string &name : program.inputs(function.procedure)) {
+        for (const std::string &name : inputs) {
           const auto s = static_cast<size_t>(name.back() - '0');
           surfaces.push_back(name.front() == 'x' ? half.memory.inputs[chunk].at(s)
                                                  : half.memory.weights[function.program][set].at(s));
@@ -378,13 +387,19 @@ uint32_t AneMixers::firstStepRows(uint32_t rows) const {
 
 const AneMixers::Function &AneMixers::function(const Half &half, uint32_t program, uint32_t channels, uint32_t rows,
                                                uint32_t copy) {
-  const auto found = std::ranges::find_if(half.functions, [&](const Function &function) {
-    return function.program == program && function.channels == channels && function.rows >= rows &&
-           function.copy == copy;
-  });
-  if (found == half.functions.end())
+  const auto key = std::tie(program, channels, copy, rows);
+  const auto found = std::lower_bound(half.functionOrder.begin(), half.functionOrder.end(), key,
+                                      [&](size_t index, const auto &key) {
+                                        const Function &function = half.functions[index];
+                                        return std::tie(function.program, function.channels, function.copy,
+                                                        function.rows) < key;
+                                      });
+  if (found == half.functionOrder.end())
     throw std::invalid_argument("ANE mixers split has no function of a chunk's rows");
-  return *found;
+  const Function &result = half.functions[*found];
+  if (result.program != program || result.channels != channels || result.copy != copy)
+    throw std::invalid_argument("ANE mixers split has no function of a chunk's rows");
+  return result;
 }
 
 bool AneMixers::begin(uint32_t rows) {
