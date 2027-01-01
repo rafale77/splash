@@ -11,18 +11,6 @@
 #include <utility>
 #include <vector>
 
-// These blocks' planes are none.
-namespace splash::metal {
-struct MetalBuffer::Impl {};
-MetalBuffer::MetalBuffer() = default;
-MetalBuffer::~MetalBuffer() = default;
-MetalBuffer::MetalBuffer(const MetalBuffer &) = default;
-MetalBuffer &MetalBuffer::operator=(const MetalBuffer &) = default;
-MetalBuffer::MetalBuffer(MetalBuffer &&) noexcept = default;
-MetalBuffer &MetalBuffer::operator=(MetalBuffer &&) noexcept = default;
-MetalBuffer::operator bool() const noexcept { return static_cast<bool>(impl_); }
-} // namespace splash::metal
-
 using namespace splash;
 using splash::test::require;
 
