@@ -765,7 +765,8 @@ What it costs:
   makes writing slower.
 - An adapter on a dense FFN moves those changed layers' FFNs onto the GPU (the
   remaining layers still split on the Neural Engine as long as at least two are
-  unchanged), and one on a shared expert can make each token slower.
+  unchanged); an adapter on a MoE model's mixers keeps that work off the Neural
+  Engine; one on a shared expert can make each token slower.
 - Beside an adapter on Muse Glimmer's attention, pass [`--activations
   bf16`](server.md#activation-precision).
 - The adapter stays in memory when `--idle-release` frees the model.
