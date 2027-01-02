@@ -3,6 +3,7 @@
 // What both loaders of a target (GgufTargetLoader, SafetensorsTargetLoader) share. Images are
 // ordered: the layers', the head's, the embedding's, a table's.
 
+#include "ops/KernelSelection.hpp"
 #include "model/ExpertStore.hpp"
 #include "model/GgufImage.hpp"
 #include "model/GgufPreparation.hpp"
@@ -67,7 +68,8 @@ protected:
 
   [[nodiscard]] gguf::PlanOptions planOptions() const noexcept {
     return {.streamExperts = experts_.memoryBytes != 0, .streamTable = table_.cacheBytes != 0, .weights = weights_,
-            .downByInput = ops::moeReadsByInput(ops::KernelCalibration::of(backend_.capabilities()))};
+            .downByInput = ops::moeReadsByInput(ops::KernelCalibration::of(backend_.capabilities())),
+            .packBfloat16 = ops::projectionsReadBf12(ops::KernelCalibration::of(backend_.capabilities()))};
   }
   // The table whose rows stream; null for none.
   [[nodiscard]] const gguf::Image *tablePlan() const noexcept {
